@@ -30,6 +30,18 @@ pub fn copy_file_if_changed(src: &Path, dest: &Path) -> Result<(), String> {
         .map_err(|e| t!("common.failed_to_copy", src = src.display(), error = e).to_string())
 }
 
+/// Writes `contents` to a file beside `path` and then puts it in place of `path`, so a program
+/// reading `path` meanwhile sees either the old file or the new one, never half of one.
+pub fn replace_file(path: &Path, contents: &str) -> std::io::Result<()> {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".new");
+    let temporary = PathBuf::from(temporary);
+    fs::write(&temporary, contents)?;
+    fs::rename(&temporary, path).inspect_err(|_| {
+        let _ = fs::remove_file(&temporary);
+    })
+}
+
 /// Copies every file under `src`, from all its subfolders, straight into `dest`.
 pub fn copy_files_flat(src: &Path, dest: &Path) -> Result<(), String> {
     fs::create_dir_all(dest).map_err(|e| {

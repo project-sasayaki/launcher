@@ -349,6 +349,14 @@ mod tests {
     }
 
     #[test]
+    fn d4_rev_d_and_rev_g_have_their_own_serverbox() {
+        let rev_d = lookup(0xBA38_0F8A, Loader::Kitten).expect("D4 REV D should match");
+        let rev_g = lookup(0x6CB1_9701, Loader::Kitten).expect("D4 REV G should match");
+        assert_eq!(rev_d.sb_crc, Some(0x678F_4320));
+        assert_eq!(rev_g.sb_crc, Some(0x6049_6EEA));
+    }
+
+    #[test]
     fn lookup_empty_sb_crc_yields_none() {
 
         let m = lookup(0xD491_0E75, Loader::Kitten).expect("D5 EXP2.0 should match");

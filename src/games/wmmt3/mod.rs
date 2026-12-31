@@ -104,7 +104,9 @@ impl GameFamily for Wmmt3 {
             companion_executables: false,
             region: false,
             cards: true,
+            cards_while_running: true,
             settings: SettingsKind::Wmmt3,
+            gradual_steering: false,
             series: Series::WanganMidnight,
             card_extension: "bin",
         }
@@ -144,6 +146,18 @@ impl GameFamily for Wmmt3 {
 
     fn launch_serverbox(&self, _input: &LaunchInput) -> Result<Child, String> {
         Err(t!("wmmt3.no_serverbox").to_string())
+    }
+
+    /// kitten reads `card_file` again each time a card goes in or a new one is issued, so the
+    /// card in the reader stays as it is and the new one goes in next.
+    fn change_card_while_running(&self, record: &GameRecord, card: &str) -> Result<(), String> {
+        let game_dir = game_dir_of(record);
+        if BuiltInCardReader::load(&game_dir).is_none() {
+            return Err(t!("page_cards.wmmt3_external_reader").to_string());
+        }
+        let config = kitten::config_path(&game_dir);
+        ini::set_value(&config, settings::SECTION, "card_file", card)
+            .map_err(|error| t!("wmmt3.failed_to_write_config", path = config.display(), error = error).to_string())
     }
 }
 
@@ -287,6 +301,37 @@ mod tests {
         write_settings(&game, &input).unwrap();
         assert!(BuiltInCardReader::load(&game).is_none());
         assert_eq!(ini::read_value(&config, "wmmt3", "card_file").as_deref(), Some("previous.bin"));
+        remove(&game);
+    }
+
+    #[test]
+    fn changing_the_card_while_running_sets_only_card_file() {
+        let game = fresh("wmmt3_card_while_running");
+        let config = kitten::config_path(&game);
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        write(&config, b"[wmmt3]\ncard_file = first.bin\ncard_auto_insert = true\n");
+
+        let mut record = test_input::record(Loader::Kitten, Some("W3P"));
+        record.path = game.join("main").to_string_lossy().into_owned();
+        Wmmt3.change_card_while_running(&record, "second.bin").unwrap();
+
+        assert_eq!(ini::read_value(&config, "wmmt3", "card_file").as_deref(), Some("second.bin"));
+        assert_eq!(ini::read_value(&config, "wmmt3", "card_auto_insert").as_deref(), Some("true"));
+        remove(&game);
+    }
+
+    #[test]
+    fn changing_the_card_while_running_refuses_an_external_reader() {
+        let game = fresh("wmmt3_card_while_running_external");
+        let config = kitten::config_path(&game);
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        write(&config, b"[wmmt3]\ncard_file = first.bin\ncard_reader_port = COM3\n");
+
+        let mut record = test_input::record(Loader::Kitten, Some("W3P"));
+        record.path = game.join("main").to_string_lossy().into_owned();
+        assert!(Wmmt3.change_card_while_running(&record, "second.bin").is_err());
+
+        assert_eq!(ini::read_value(&config, "wmmt3", "card_file").as_deref(), Some("first.bin"));
         remove(&game);
     }
 

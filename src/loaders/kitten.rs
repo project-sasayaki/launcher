@@ -6,7 +6,7 @@ use rust_i18n::t;
 use super::mice;
 use super::render_util::{bool_str, copy_tool_files, deadzone_value, nx_num, push_xi_button, Sections, split_resolution};
 use crate::storage::{
-    CoinConfig, DPAD_CODE_BASE, GameRecord, GraphicsConfig, InputConfig, INPUT_RATIO_DEFAULT,
+    CoinConfig, DPAD_CODE_BASE, GRADUAL_STEERING_OFF, GameRecord, GraphicsConfig, InputConfig, INPUT_RATIO_DEFAULT,
     NetworkConfig, SystemConfig,
 };
 
@@ -157,8 +157,15 @@ pub fn render(dep: &DeploySnapshot) -> String {
         let dual = dep.input.dual_stick.unwrap_or(false);
         s.push("xinput", "singleStickSteering", bool_str(!dual));
 
+        // KittenTools lets linear steering win over gradual steering; here it is a choice for
+        // when gradual steering is off.
+        let speed = dep.input.gradual_steering_speed();
         let linear = dep.input.linear_steering.unwrap_or(true);
-        s.push("xinput", "linearSteering", bool_str(linear));
+        s.push("xinput", "linearSteering", bool_str(linear && speed == GRADUAL_STEERING_OFF));
+        s.push("xinput", "gradualSteeringSpeed", &speed.to_string());
+
+        // Releases of KittenTools without linearSteering are linear with an exponent of 1.
+        s.push("xinput", "steeringExponent", if linear { "1" } else { "2" });
 
         let ldz = dep.input.left_deadzone.unwrap_or(20);
         let rdz = dep.input.right_deadzone.unwrap_or(20);
@@ -454,6 +461,29 @@ mod tests {
         assert!(text.contains("reverseAccelAxis = false"));
         assert!(text.contains("reverseBrakeAxis = false"));
         assert!(!text.contains(';'), "the generated file must not contain comments");
+    }
+
+    #[test]
+    fn render_xinput_steering() {
+        let mut dep = snapshot();
+        dep.input.kind = Some("xinput".into());
+        let text = render(&dep);
+        assert!(text.contains("gradualSteeringSpeed = 2\n"), "gradual steering is on by default:\n{text}");
+        assert!(text.contains("linearSteering = false\n"), "linear steering would turn it off:\n{text}");
+
+        dep.input.gradual_steering = Some(0);
+        let text = render(&dep);
+        assert!(text.contains("gradualSteeringSpeed = 0\n"));
+        assert!(text.contains("linearSteering = true\n"), "linear steering is on by default without it:\n{text}");
+        assert!(text.contains("steeringExponent = 1\n"), "linear steering is an exponent of 1:\n{text}");
+
+        dep.input.linear_steering = Some(false);
+        let text = render(&dep);
+        assert!(text.contains("linearSteering = false\n"));
+        assert!(text.contains("steeringExponent = 2\n"));
+
+        dep.input.gradual_steering = Some(9);
+        assert!(render(&dep).contains("gradualSteeringSpeed = 2\n"), "an unknown speed is the default");
     }
 
     #[test]

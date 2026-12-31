@@ -323,6 +323,11 @@ pub(crate) const DPAD_CODE_BASE: u32 = 1000;
 
 pub const INPUT_RATIO_DEFAULT: u32 = 128;
 
+/// KittenTools' `gradualSteeringSpeed`: 0 = off, 1 = slow, 2 = normal, 3 = fast.
+pub const GRADUAL_STEERING_OFF: u32 = 0;
+pub const GRADUAL_STEERING_DEFAULT: u32 = 2;
+pub const GRADUAL_STEERING_MAX: u32 = 3;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InputConfig {
 
@@ -392,6 +397,9 @@ pub struct InputConfig {
 
     pub linear_steering: Option<bool>,
 
+    /// Initial D 4 / 5 only; see [`InputConfig::gradual_steering_speed`].
+    pub gradual_steering: Option<u32>,
+
     pub left_deadzone: Option<u32>,
 
     pub right_deadzone: Option<u32>,
@@ -447,6 +455,15 @@ pub fn normalize_device_name(saved: &str) -> &str {
     trimmed
 }
 
+impl InputConfig {
+    /// The gradual steering speed in effect: the default when it is unset or unknown.
+    pub fn gradual_steering_speed(&self) -> u32 {
+        self.gradual_steering
+            .filter(|speed| *speed <= GRADUAL_STEERING_MAX)
+            .unwrap_or(GRADUAL_STEERING_DEFAULT)
+    }
+}
+
 fn load_input_from(path: &Path) -> InputConfig {
     let r = ini::SectionReader::load(path, "input");
     let read = |key: &str| r.get(key).filter(|s| !s.is_empty());
@@ -500,6 +517,7 @@ fn load_input_from(path: &Path) -> InputConfig {
         reverse_button: num("reverse_button"),
         dual_stick: read("dual_stick").map(|v| v.trim() == "true" || v.trim() == "1"),
         linear_steering: read("linear_steering").map(|v| v.trim() == "true" || v.trim() == "1"),
+        gradual_steering: num("gradual_steering"),
         left_deadzone: num("left_deadzone"),
         right_deadzone: num("right_deadzone"),
         xi_start: read("xi_start"),
@@ -563,6 +581,7 @@ fn save_input_to(path: &Path, cfg: &InputConfig) -> io::Result<()> {
     w.set("input", "gear6_button", &num(cfg.gear6_button));
     w.set("input", "dual_stick", boolv(cfg.dual_stick));
     w.set("input", "linear_steering", boolv(cfg.linear_steering));
+    w.set("input", "gradual_steering", &num(cfg.gradual_steering));
     w.set("input", "left_deadzone", &num(cfg.left_deadzone));
     w.set("input", "right_deadzone", &num(cfg.right_deadzone));
     w.set("input", "ffb_enable", boolv(cfg.ffb_enable));
@@ -1227,6 +1246,7 @@ mod tests {
             reverse_brake_axis: Some(false),
             dual_stick: Some(true),
             linear_steering: Some(false),
+            gradual_steering: Some(3),
             left_deadzone: Some(15),
             right_deadzone: Some(25),
             ffb_enable: Some(true),

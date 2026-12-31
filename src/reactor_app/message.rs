@@ -202,6 +202,8 @@ pub enum Message {
 
     InputLinearSteeringToggled(bool),
 
+    InputGradualSteeringSelected(Option<usize>),
+
     InputLeftDeadzoneChanged(f64),
 
     InputRightDeadzoneChanged(f64),
@@ -300,6 +302,9 @@ pub enum Message {
     },
 
     LaunchStop(usize),
+
+    /// Opens the card page of the running game from the launch overlay.
+    CardsWhileRunning(usize),
 
     ServerBoxStop(usize),
 }
