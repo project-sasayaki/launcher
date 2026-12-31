@@ -148,6 +148,7 @@ pub enum Message {
     CoinValueChanged(usize, Option<f64>),
 
     GraphicsDefaultToggled(bool),
+    GraphicsFullscreenToggled(bool),
     GraphicsBorderlessToggled(bool),
     GraphicsResolutionSelected(Option<usize>),
     GraphicsRenderScaleToggled(bool),

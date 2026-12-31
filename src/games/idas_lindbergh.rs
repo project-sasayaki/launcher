@@ -27,6 +27,7 @@ impl GameFamily for IdasLindbergh {
             cards: true,
             cards_while_running: false,
             settings: SettingsKind::InitialD,
+            fullscreen: true,
             gradual_steering: true,
             series: Series::InitialD,
             companion_executables: false,

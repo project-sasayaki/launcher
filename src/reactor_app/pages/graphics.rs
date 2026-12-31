@@ -30,6 +30,11 @@ impl Launcher {
 
         let locked = gfx.default != Some(false);
 
+        let offers_fullscreen = self
+            .settings_game()
+            .is_some_and(|game| crate::games::family_of(game).ui_features().fullscreen);
+        let fullscreen = offers_fullscreen && gfx.fullscreen == Some(true);
+
         let resolution_items: Vec<String> = GFX_RESOLUTIONS.iter().map(|v| v.to_string()).collect();
         let resolution_idx = GFX_RESOLUTIONS
             .iter()
@@ -98,13 +103,30 @@ impl Launcher {
                 ),
             ),
             KeyedView::new("gfx-sep0", separator()),
+        ];
+
+        if offers_fullscreen {
+            rows.push(KeyedView::new(
+                "gfx-fullscreen",
+                toggle_row(
+                    Symbol::FullScreen,
+                    &t!("page_graphics.fullscreen"),
+                    fullscreen,
+                    !locked,
+                    Message::GraphicsFullscreenToggled,
+                ),
+            ));
+            rows.push(KeyedView::new("gfx-sep-fs", separator()));
+        }
+
+        rows.extend([
             KeyedView::new(
                 "gfx-borderless",
                 toggle_row(
                     Symbol::BackToWindow,
                     &t!("page_graphics.borderless"),
                     gfx.borderless == Some(true),
-                    !locked,
+                    !locked && !fullscreen,
                     Message::GraphicsBorderlessToggled,
                 ),
             ),
@@ -132,7 +154,7 @@ impl Launcher {
                     Message::GraphicsRenderScaleToggled,
                 ),
             ),
-        ];
+        ]);
 
         if gfx.render_scale == Some(true) {
             rows.push(KeyedView::new("gfx-sep-rs", separator()));

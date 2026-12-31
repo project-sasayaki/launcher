@@ -51,7 +51,7 @@ When **"Test mode"** is ticked on the game row, `-t` is appended to the command 
 
 | Launcher setting | `[section] key` | Rule |
 | --- | --- | --- |
-| Graphics, with defaults turned off | `[display]` | Resolution → `dipsw=false` + `width` / `height`; borderless → `borderless`; render scale → `render_scale` (2/4/8); MSAA → `msaa_samples`; anisotropic → `anisotropic` (2/4/8/16). The whole section is left out while "Use default settings" is on |
+| Graphics, with defaults turned off | `[display]` | Resolution → `dipsw=false` + `width` / `height`; fullscreen → `fullscreen` (the chosen resolution is scaled up to the monitor, aspect ratio kept); borderless → `borderless`; render scale → `render_scale` (2/4/8); MSAA → `msaa_samples`; anisotropic → `anisotropic` (2/4/8/16). The whole section is left out while "Use default settings" is on |
 | Server address (Settings page) | `[network] redirect` | The custom value; when unset, `sdgt.arcadehub.xyz` |
 | Subnet | `[network] subnet` | The subnet CIDR as is (e.g. `192.168.100.0/24`) |
 | Simulate network switch | `[network] simulateNetwork` | Unset counts as on; `false` is written only when explicitly turned off |
@@ -233,7 +233,7 @@ The ServerBox is **no longer started together with the game**. It is started on 
 
 **Moving the old settings**: earlier versions kept these settings in `config.ini`, shared by every game. At start, each game in the library without a file of its own gets a file with them, so it launches as it did before; then they are taken out of `config.ini` (if a file cannot be written, nothing is taken out and an error is shown). With an empty library they stay in `config.ini` until the first game is added. A game added later starts from the defaults.
 
-**Graphics tab**: default settings (a switch; when on, the options below are disabled and ignored), borderless mode, resolution (1360x768 / 1920x1080 / 2560x1440 / 3840x2160), render scale (on + 2x/4x/8x), MSAA (on + 2x/4x/8x/16x), anisotropic filtering (on + 2x/4x/8x/16x). Everything is saved to the `[graphics]` section of the game's settings file. The graphics settings apply to the **game only** (IDZ maps them into segatools.ini `[gfx]`; the ServerBox always ignores them).
+**Graphics tab**: default settings (a switch; when on, the options below are disabled and ignored), fullscreen (Initial D Arcade Stage 4/5 only; borderless is disabled while it is on), borderless mode, resolution (1360x768 / 1920x1080 / 2560x1440 / 3840x2160), render scale (on + 2x/4x/8x), MSAA (on + 2x/4x/8x/16x), anisotropic filtering (on + 2x/4x/8x/16x). Everything is saved to the `[graphics]` section of the game's settings file. The graphics settings apply to the **game only** (IDZ maps them into segatools.ini `[gfx]`; the ServerBox always ignores them).
 
 **Network page**: adapter drop-down (connected adapters only, with "Refresh adapters") → that adapter's IPv4 subnet drop-down (CIDRs without duplicates) → **simulate network switch** (on by default) → **host IP** field → **ServerBox IP** field (editable only with the network not simulated). Choosing an adapter pre-fills host IP = its first IPv4 address and ServerBox IP = its second (or the first + 1 when there is none). When the chosen adapter is the awl virtual adapter `awl0`, both IP fields are locked to the room's values. Everything is saved to `config.ini [network]`.
 

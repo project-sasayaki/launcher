@@ -224,6 +224,7 @@ page_games:
 
 page_graphics:
   default_settings: "默认设置"
+  fullscreen: "全屏"
   borderless: "无边框模式"
   resolution: "分辨率"
   select_resolution: "选择分辨率"

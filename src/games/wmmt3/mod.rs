@@ -106,6 +106,7 @@ impl GameFamily for Wmmt3 {
             cards: true,
             cards_while_running: true,
             settings: SettingsKind::Wmmt3,
+            fullscreen: false,
             gradual_steering: false,
             series: Series::WanganMidnight,
             card_extension: "bin",

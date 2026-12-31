@@ -22,6 +22,7 @@ impl GameFamily for Idac {
             cards: true,
             cards_while_running: false,
             settings: SettingsKind::InitialD,
+            fullscreen: false,
             gradual_steering: false,
             series: Series::InitialD,
             companion_executables: true,

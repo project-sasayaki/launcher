@@ -268,6 +268,8 @@ pub struct GraphicsConfig {
 
     pub default: Option<bool>,
 
+    pub fullscreen: Option<bool>,
+
     pub borderless: Option<bool>,
 
     pub resolution: Option<String>,
@@ -290,6 +292,7 @@ fn load_graphics_from(path: &Path) -> GraphicsConfig {
     let read = |key: &str| r.get(key).filter(|s| !s.is_empty());
     GraphicsConfig {
         default: read("default").map(|v| truthy(&v)),
+        fullscreen: read("fullscreen").map(|v| truthy(&v)),
         borderless: read("borderless").map(|v| truthy(&v)),
         resolution: read("resolution"),
         render_scale: read("render_scale").map(|v| truthy(&v)),
@@ -308,6 +311,7 @@ fn save_graphics_to(path: &Path, cfg: &GraphicsConfig) -> io::Result<()> {
 
     let mut w = ini::writer(path);
     w.set("graphics", "default", flag(cfg.default));
+    w.set("graphics", "fullscreen", flag(cfg.fullscreen));
     w.set("graphics", "borderless", flag(cfg.borderless));
     w.set("graphics", "resolution", text(cfg.resolution.as_deref()));
     w.set("graphics", "render_scale", flag(cfg.render_scale));
@@ -1187,6 +1191,7 @@ mod tests {
 
         let cfg = GraphicsConfig {
             default: Some(false),
+            fullscreen: Some(true),
             borderless: Some(true),
             resolution: Some("1920x1080".into()),
             render_scale: Some(true),

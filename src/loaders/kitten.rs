@@ -52,6 +52,9 @@ pub fn render(dep: &DeploySnapshot) -> String {
             s.push("display", "width", &w.to_string());
             s.push("display", "height", &h.to_string());
         }
+        if let Some(b) = dep.graphics.fullscreen {
+            s.push("display", "fullscreen", bool_str(b));
+        }
         if let Some(b) = dep.graphics.borderless {
             s.push("display", "borderless", bool_str(b));
         }
@@ -417,6 +420,7 @@ mod tests {
         dep.system.skip_reader_init = Some(true);
         dep.game_id = Some("SBTS".into());
         dep.graphics.default = Some(false);
+        dep.graphics.fullscreen = Some(true);
         dep.graphics.borderless = Some(false);
         dep.graphics.resolution = Some("1920x1080".into());
         dep.graphics.render_scale = Some(true);
@@ -436,6 +440,7 @@ mod tests {
         let text = render(&dep);
 
         assert!(text.contains("[display]\ndipsw = false\nwidth = 1920\nheight = 1080\n"));
+        assert!(text.contains("fullscreen = true"));
         assert!(text.contains("borderless = false"));
         assert!(text.contains("render_scale = 2"));
         assert!(text.contains("msaa_samples = 4"));

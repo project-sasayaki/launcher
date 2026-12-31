@@ -979,6 +979,10 @@ impl Launcher {
                 self.graphics.default = Some(on);
                 self.save_graphics();
             }
+            Message::GraphicsFullscreenToggled(on) => {
+                self.graphics.fullscreen = Some(on);
+                self.save_graphics();
+            }
             Message::GraphicsBorderlessToggled(on) => {
                 self.graphics.borderless = Some(on);
                 self.save_graphics();

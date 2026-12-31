@@ -224,6 +224,7 @@ page_games:
 
 page_graphics:
   default_settings: "Default settings"
+  fullscreen: "Fullscreen"
   borderless: "Borderless"
   resolution: "Resolution"
   select_resolution: "Select resolution"

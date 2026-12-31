@@ -224,6 +224,7 @@ page_games:
 
 page_graphics:
   default_settings: "既定の設定"
+  fullscreen: "フルスクリーン"
   borderless: "ボーダーレス"
   resolution: "解像度"
   select_resolution: "解像度を選択"
