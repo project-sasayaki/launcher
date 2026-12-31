@@ -514,12 +514,21 @@ impl Component for Launcher {
             Message::BlankCardSelect if self.nav_tag == "cards" => {
                 self.select_blank_card();
             }
+            Message::CardsWhileRunning(index) if self.running_game_index() == Some(index) => {
+                self.enter_cards(index, context);
+                if self.cards_game == Some(index) {
+                    self.launch_overlay = None;
+                }
+            }
             Message::BackToGames => {
                 self.nav_tag = "games".to_string();
                 self.cards_game = None;
                 self.card_kind = crate::games::CardKind::default();
                 self.cards_loading = false;
                 self.cards_warm = 0;
+                if let Some(index) = self.running_game_index() {
+                    self.launch_overlay = Some(index);
+                }
             }
             Message::CardSlideTick(t) => {
                 self.card_slide = t;
@@ -1042,6 +1051,11 @@ impl Launcher {
                 self.input.linear_steering = Some(b);
                 self.save_input();
             }
+            Message::InputGradualSteeringSelected(Some(index)) => {
+                self.input.gradual_steering = Some(index as u32);
+                self.save_input();
+            }
+            Message::InputGradualSteeringSelected(None) => {}
             Message::InputLeftDeadzoneChanged(v) => {
                 let value = v.round().clamp(0.0, 100.0) as u32;
                 self.input.left_deadzone = Some(value);

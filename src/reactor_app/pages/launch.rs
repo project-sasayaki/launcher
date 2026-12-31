@@ -18,6 +18,11 @@ use crate::reactor_app::widgets::now_secs;
 pub(in crate::reactor_app) const GAME_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 impl Launcher {
+    /// The library index of the game running now.
+    pub(in crate::reactor_app) fn running_game_index(&self) -> Option<usize> {
+        self.game_runtime.as_ref().filter(|_| self.game_running).map(|runtime| runtime.index)
+    }
+
     /// Everything a launch of `rec` needs, from the settings in effect now (the room's
     /// network while this PC is in a room).
     fn launch_input(&mut self, rec: &GameRecord, card: Option<String>) -> LaunchInput {

@@ -40,6 +40,8 @@ pub enum Condition {
     Off(&'static str),
     /// For the game with this database game id.
     Game(&'static str),
+    /// While at least one of these holds.
+    Any(&'static [Condition]),
 }
 
 /// How a setting's value is chosen.
@@ -245,6 +247,11 @@ pub const INPUT_SECTIONS: &[Section] = &[
     },
 ];
 
+/// When KittenTools takes the window size from the settings: the cabinet's resolution brings
+/// its own 640x480 window, unless the monitor effect is on.
+const OWN_WINDOW_SIZE: Condition =
+    Condition::Any(&[Condition::Off("cabinet_resolution"), Condition::On("monitor_effect")]);
+
 /// The settings on the Graphics tab of a WMMT3 game's settings page.
 pub const GRAPHICS_SECTIONS: &[Section] = &[Section {
     title: "wmmt3.section_screen",
@@ -254,11 +261,14 @@ pub const GRAPHICS_SECTIONS: &[Section] = &[Section {
         setting("fullscreen", "wmmt3.fullscreen", Kind::Toggle, "false"),
         setting("borderless", "page_graphics.borderless", Kind::Toggle, "false")
             .when(Condition::Off("fullscreen")),
-        setting("cabinet_resolution", "wmmt3.cabinet_resolution", Kind::Toggle, "true"),
+        setting("monitor_effect", "wmmt3.monitor_effect", Kind::Toggle, "false"),
+        // The monitor effect always renders at the cabinet's resolution.
+        setting("cabinet_resolution", "wmmt3.cabinet_resolution", Kind::Toggle, "true")
+            .when(Condition::Off("monitor_effect")),
         setting("window_width", "wmmt3.window_width", Kind::Number { min: 320, max: 7680 }, "1280")
-            .when(Condition::Off("cabinet_resolution")),
+            .when(OWN_WINDOW_SIZE),
         setting("window_height", "wmmt3.window_height", Kind::Number { min: 240, max: 4320 }, "960")
-            .when(Condition::Off("cabinet_resolution")),
+            .when(OWN_WINDOW_SIZE),
         setting("stretch", "wmmt3.stretch", Kind::Toggle, "false"),
         setting("render_scale", "wmmt3.render_scale", Kind::Choice(SCALES), "1"),
         setting("msaa_samples", "wmmt3.msaa_samples", Kind::Choice(SAMPLES), "0"),
@@ -387,12 +397,16 @@ impl Wmmt3Settings {
     /// Whether `setting` has an effect, with these values, for the game with the database
     /// game id `game_id`.
     pub fn applies(&self, setting: &Setting, game_id: Option<&str>) -> bool {
+        setting.shown_if.as_ref().is_none_or(|condition| self.holds(condition, game_id))
+    }
+
+    fn holds(&self, condition: &Condition, game_id: Option<&str>) -> bool {
         let switch_on = |key: &str| find(key).is_some_and(|switch| self.is_on(switch));
-        match &setting.shown_if {
-            None => true,
-            Some(Condition::On(key)) => switch_on(key),
-            Some(Condition::Off(key)) => !switch_on(key),
-            Some(Condition::Game(id)) => game_id == Some(*id),
+        match condition {
+            Condition::On(key) => switch_on(key),
+            Condition::Off(key) => !switch_on(key),
+            Condition::Game(id) => game_id == Some(*id),
+            Condition::Any(conditions) => conditions.iter().any(|c| self.holds(c, game_id)),
         }
     }
 
@@ -457,10 +471,19 @@ mod tests {
 
     #[test]
     fn conditions_name_a_switch() {
+        fn check(setting: &Setting, condition: &Condition) {
+            match condition {
+                Condition::On(key) | Condition::Off(key) => {
+                    let switch = find(key).unwrap_or_else(|| panic!("{}: no setting {key}", setting.key));
+                    assert!(matches!(switch.kind, Kind::Toggle), "{}: {key} is not a switch", setting.key);
+                }
+                Condition::Any(conditions) => conditions.iter().for_each(|c| check(setting, c)),
+                Condition::Game(_) => {}
+            }
+        }
         for s in all() {
-            if let Some(Condition::On(key) | Condition::Off(key)) = &s.shown_if {
-                let switch = find(key).unwrap_or_else(|| panic!("{}: no setting {key}", s.key));
-                assert!(matches!(switch.kind, Kind::Toggle), "{}: {key} is not a switch", s.key);
+            if let Some(condition) = &s.shown_if {
+                check(s, condition);
             }
         }
     }
@@ -483,6 +506,15 @@ mod tests {
         assert!(Wmmt3Settings::from_pairs(&[("cabinet_resolution", "false")]).applies(width, None));
         assert!(Wmmt3Settings::default().applies(second_dongle, Some("W3P")));
         assert!(!Wmmt3Settings::default().applies(second_dongle, Some("W3X")));
+    }
+
+    #[test]
+    fn the_monitor_effect_takes_the_window_size_but_not_the_resolution() {
+        let effect_on = Wmmt3Settings::from_pairs(&[("monitor_effect", "true")]);
+        assert!(effect_on.applies(find("window_width").unwrap(), None));
+        assert!(effect_on.applies(find("window_height").unwrap(), None));
+        assert!(!effect_on.applies(find("cabinet_resolution").unwrap(), None));
+        assert!(Wmmt3Settings::default().applies(find("cabinet_resolution").unwrap(), None));
     }
 
     #[test]

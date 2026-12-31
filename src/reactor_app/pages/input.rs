@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use windows_reactor::*;
 
 use crate::rawinput;
-use crate::storage::DPAD_CODE_BASE;
+use crate::storage::{DPAD_CODE_BASE, GRADUAL_STEERING_OFF};
 use rust_i18n::t;
 
 use crate::games::SettingsKind;
@@ -61,6 +61,14 @@ pub(in crate::reactor_app) const SHIFTER_TYPES: &[&str] = &["sequential", "h"];
 
 /// Text keys of the labels of [`SHIFTER_TYPES`], in the same order.
 pub(in crate::reactor_app) const SHIFTER_TYPE_LABELS: &[&str] = &["page_input.shifter_sequential", "page_input.shifter_h_pattern"];
+
+/// The gradual steering speeds; a label's index is KittenTools' value.
+const GRADUAL_STEERING_LABELS: &[&str] = &[
+    "page_input.gradual_steering_off",
+    "page_input.gradual_steering_slow",
+    "page_input.gradual_steering_normal",
+    "page_input.gradual_steering_fast",
+];
 
 pub(in crate::reactor_app) const INPUT_BUTTONS_HEAD: &[usize] = &[0, 1];
 
@@ -292,6 +300,27 @@ impl Launcher {
             .into()
     }
 
+    /// Whether the game whose settings page is open has gradual steering.
+    fn offers_gradual_steering(&self) -> bool {
+        self.settings_game()
+            .is_some_and(|game| crate::games::family_of(game).ui_features().gradual_steering)
+    }
+
+    fn gradual_steering_row(&self, context: &mut ViewContext<Self>) -> View {
+        let speeds: Vec<String> = GRADUAL_STEERING_LABELS.iter().map(|&label| t!(label).to_string()).collect();
+        settings_row(
+            SymbolIcon::new().symbol(Symbol::Directions).into(),
+            &t!("page_input.gradual_steering"),
+            ComboBox::new()
+                .width(180.0)
+                .items_source(speeds)
+                .selected_index(Some(self.input.gradual_steering_speed() as usize))
+                .on_selection_changed(context.callback(Message::InputGradualSteeringSelected))
+                .vertical_alignment(VerticalAlignment::Center)
+                .into(),
+        )
+    }
+
     /// The Input tab's sections for the Initial D games.
     fn initial_d_input_sections(&self, context: &mut ViewContext<Self>) -> Vec<KeyedView> {
         let cfg = &self.input;
@@ -329,71 +358,81 @@ impl Launcher {
                 ));
                 detail.push(KeyedView::new("in-sep-pad", separator()));
 
-                detail.push(KeyedView::new(
-                    "in-dual-stick",
-                    settings_row(
-                        SymbolIcon::new().symbol(Symbol::Directions).into(),
-                        &t!("page_input.dual_stick_mode"),
-                        settings_toggle(
-                            cfg.dual_stick == Some(true),
-                            true,
-                            context.callback(Message::InputDualStickToggled),
-                        ),
-                    ),
-                ));
-                detail.push(KeyedView::new("in-sep-dual", separator()));
-                detail.push(KeyedView::new(
-                    "in-linear",
-                    settings_row(
-                        SymbolIcon::new().symbol(Symbol::Directions).into(),
-                        &t!("page_input.linear_steering"),
-                        settings_toggle(
+                let offers_gradual_steering = self.offers_gradual_steering();
+                if offers_gradual_steering {
+                    detail.push(KeyedView::new("in-gradual", self.gradual_steering_row(context)));
+                    detail.push(KeyedView::new("in-sep-gradual", separator()));
+                }
 
-                            cfg.linear_steering != Some(false),
-                            true,
-                            context.callback(Message::InputLinearSteeringToggled),
+                // Gradual steering has its own deadzone and response curve, so these have no
+                // effect while it is on.
+                if !offers_gradual_steering || cfg.gradual_steering_speed() == GRADUAL_STEERING_OFF {
+                    detail.push(KeyedView::new(
+                        "in-dual-stick",
+                        settings_row(
+                            SymbolIcon::new().symbol(Symbol::Directions).into(),
+                            &t!("page_input.dual_stick_mode"),
+                            settings_toggle(
+                                cfg.dual_stick == Some(true),
+                                true,
+                                context.callback(Message::InputDualStickToggled),
+                            ),
                         ),
-                    ),
-                ));
-                detail.push(KeyedView::new("in-sep-linear", separator()));
+                    ));
+                    detail.push(KeyedView::new("in-sep-dual", separator()));
+                    detail.push(KeyedView::new(
+                        "in-linear",
+                        settings_row(
+                            SymbolIcon::new().symbol(Symbol::Directions).into(),
+                            &t!("page_input.linear_steering"),
+                            settings_toggle(
 
-                let deadzone_row = |title: &str, _key: &str, value: f64, to_msg: fn(f64) -> Message| -> View {
-                    let slider: View = Slider::new()
-                        .width(260.0)
-                        .minimum(0.0)
-                        .maximum(100.0)
-                        .step_frequency(1.0)
-                        .value(value)
-                        .on_value_changed(context.callback(move |v: f64| to_msg(v)))
-                        .vertical_alignment(VerticalAlignment::Center)
-                        .into();
-                    let text: View = TextBlock::new()
-                        .text(format!("{}%", value as u32))
-                        .vertical_alignment(VerticalAlignment::Center)
-                        .into();
-                    settings_row(
-                        SymbolIcon::new().symbol(Symbol::Directions).into(),
-                        title,
-                        StackPanel::new()
-                            .orientation(Orientation::Horizontal)
-                            .spacing(12.0)
+                                cfg.linear_steering != Some(false),
+                                true,
+                                context.callback(Message::InputLinearSteeringToggled),
+                            ),
+                        ),
+                    ));
+                    detail.push(KeyedView::new("in-sep-linear", separator()));
+
+                    let deadzone_row = |title: &str, _key: &str, value: f64, to_msg: fn(f64) -> Message| -> View {
+                        let slider: View = Slider::new()
+                            .width(260.0)
+                            .minimum(0.0)
+                            .maximum(100.0)
+                            .step_frequency(1.0)
+                            .value(value)
+                            .on_value_changed(context.callback(move |v: f64| to_msg(v)))
                             .vertical_alignment(VerticalAlignment::Center)
-                            .children((slider, text))
-                            .into(),
-                    )
-                };
-                let ldz = cfg.left_deadzone.unwrap_or(INPUT_DEADZONE_DEFAULT) as f64;
-                detail.push(KeyedView::new(
-                    "in-left-dz",
-                    deadzone_row(&t!("page_input.left_stick_deadzone"), "leftStickDeadzone", ldz, Message::InputLeftDeadzoneChanged),
-                ));
-                detail.push(KeyedView::new("in-sep-ldz", separator()));
-                let rdz = cfg.right_deadzone.unwrap_or(INPUT_DEADZONE_DEFAULT) as f64;
-                detail.push(KeyedView::new(
-                    "in-right-dz",
-                    deadzone_row(&t!("page_input.right_stick_deadzone"), "rightStickDeadzone", rdz, Message::InputRightDeadzoneChanged),
-                ));
-                detail.push(KeyedView::new("in-sep-rdz", separator()));
+                            .into();
+                        let text: View = TextBlock::new()
+                            .text(format!("{}%", value as u32))
+                            .vertical_alignment(VerticalAlignment::Center)
+                            .into();
+                        settings_row(
+                            SymbolIcon::new().symbol(Symbol::Directions).into(),
+                            title,
+                            StackPanel::new()
+                                .orientation(Orientation::Horizontal)
+                                .spacing(12.0)
+                                .vertical_alignment(VerticalAlignment::Center)
+                                .children((slider, text))
+                                .into(),
+                        )
+                    };
+                    let ldz = cfg.left_deadzone.unwrap_or(INPUT_DEADZONE_DEFAULT) as f64;
+                    detail.push(KeyedView::new(
+                        "in-left-dz",
+                        deadzone_row(&t!("page_input.left_stick_deadzone"), "leftStickDeadzone", ldz, Message::InputLeftDeadzoneChanged),
+                    ));
+                    detail.push(KeyedView::new("in-sep-ldz", separator()));
+                    let rdz = cfg.right_deadzone.unwrap_or(INPUT_DEADZONE_DEFAULT) as f64;
+                    detail.push(KeyedView::new(
+                        "in-right-dz",
+                        deadzone_row(&t!("page_input.right_stick_deadzone"), "rightStickDeadzone", rdz, Message::InputRightDeadzoneChanged),
+                    ));
+                    detail.push(KeyedView::new("in-sep-rdz", separator()));
+                }
 
                 detail.push(KeyedView::new(
                     "in-xi-head",

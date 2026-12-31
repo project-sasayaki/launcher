@@ -152,8 +152,12 @@ pub struct UiFeatures {
     pub region: bool,
     /// The game's card is chosen on the card page.
     pub cards: bool,
+    /// The card can be changed while the game runs ([`GameFamily::change_card_while_running`]).
+    pub cards_while_running: bool,
     /// The settings the game's settings page offers.
     pub settings: SettingsKind,
+    /// The Input tab offers gradual steering, which only KittenTools has.
+    pub gradual_steering: bool,
     /// The series the Games page lists the game under.
     pub series: Series,
     /// The extension shown for the selected card in the game row.
@@ -208,6 +212,12 @@ pub trait GameFamily: Sync {
 
     /// Starts the game's ServerBox.
     fn launch_serverbox(&self, input: &LaunchInput) -> Result<Child, String>;
+
+    /// Makes `card` the one the reader takes the next time a card goes in, while the game
+    /// runs. Only families with [`UiFeatures::cards_while_running`] can.
+    fn change_card_while_running(&self, _record: &GameRecord, _card: &str) -> Result<(), String> {
+        Err(t!("page_cards.cards_while_running_unsupported").to_string())
+    }
 }
 
 /// The family a library record belongs to.
@@ -363,12 +373,12 @@ mod tests {
     #[test]
     fn ui_features_match_existing_game_rows() {
         let cases = [
-            (Loader::Kitten, Some("SBQZ"), UiFeatures { test_mode: true, graphics_patch: false, region: true, cards: true, settings: SettingsKind::InitialD, series: Series::InitialD, companion_executables: false, card_extension: "png" }),
-            (Loader::Mice, Some("SBZZ"), UiFeatures { test_mode: true, graphics_patch: true, region: true, cards: true, settings: SettingsKind::InitialD, series: Series::InitialD, companion_executables: false, card_extension: "png" }),
-            (Loader::Segatools, Some("SDGT"), UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, settings: SettingsKind::InitialD, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
-            (Loader::Segatools, Some("SDDF"), UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, settings: SettingsKind::InitialD, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
-            (Loader::Segatools, None, UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, settings: SettingsKind::InitialD, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
-            (Loader::Kitten, Some("W3P"), UiFeatures { test_mode: false, graphics_patch: false, region: false, cards: true, settings: SettingsKind::Wmmt3, series: Series::WanganMidnight, companion_executables: false, card_extension: "bin" }),
+            (Loader::Kitten, Some("SBQZ"), UiFeatures { test_mode: true, graphics_patch: false, region: true, cards: true, cards_while_running: false, settings: SettingsKind::InitialD, gradual_steering: true, series: Series::InitialD, companion_executables: false, card_extension: "png" }),
+            (Loader::Mice, Some("SBZZ"), UiFeatures { test_mode: true, graphics_patch: true, region: true, cards: true, cards_while_running: false, settings: SettingsKind::InitialD, gradual_steering: false, series: Series::InitialD, companion_executables: false, card_extension: "png" }),
+            (Loader::Segatools, Some("SDGT"), UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, cards_while_running: false, settings: SettingsKind::InitialD, gradual_steering: false, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
+            (Loader::Segatools, Some("SDDF"), UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, cards_while_running: false, settings: SettingsKind::InitialD, gradual_steering: false, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
+            (Loader::Segatools, None, UiFeatures { test_mode: false, graphics_patch: false, region: true, cards: true, cards_while_running: false, settings: SettingsKind::InitialD, gradual_steering: false, series: Series::InitialD, companion_executables: true, card_extension: "txt" }),
+            (Loader::Kitten, Some("W3P"), UiFeatures { test_mode: false, graphics_patch: false, region: false, cards: true, cards_while_running: true, settings: SettingsKind::Wmmt3, gradual_steering: false, series: Series::WanganMidnight, companion_executables: false, card_extension: "bin" }),
         ];
         for (loader, id, expected) in cases {
             let rec = record(loader, id);

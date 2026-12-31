@@ -163,7 +163,7 @@ pub fn set_values(ini: &Path, kvs: &[(&str, &str, &str)]) -> io::Result<()> {
             done[j] = true;
         }
     }
-    fs::write(ini, out)
+    crate::file_util::replace_file(ini, &out)
 }
 
 pub struct Writer<'a> {
@@ -243,7 +243,7 @@ pub fn remove_entries(ini: &Path, section: &str, keys: Option<&[&str]>) -> io::R
         out.push_str(line);
         out.push('\n');
     }
-    fs::write(ini, out)
+    crate::file_util::replace_file(ini, &out)
 }
 
 /// The name of a section header line (`[name]`), or `None` for any other line.

@@ -5,6 +5,7 @@ use windows_reactor::*;
 
 use rust_i18n::t;
 
+use crate::games::family_of;
 use crate::reactor_app::Launcher;
 use crate::reactor_app::message::Message;
 use crate::reactor_app::widgets::{builtin_cover_name, platform_name};
@@ -136,7 +137,21 @@ impl Launcher {
             Color::argb(0xE8, 0x2B, 0x2B, 0x2B)
         };
 
-        let action_row: View = if running {
+        let action_row: View = if running && family_of(game).ui_features().cards_while_running {
+            StackPanel::new()
+                .orientation(Orientation::Horizontal)
+                .spacing(12.0)
+                .horizontal_alignment(HorizontalAlignment::Center)
+                .children((
+                    Button::new()
+                        .min_width(160.0)
+                        .min_height(36.0)
+                        .on_click(context.message(Message::CardsWhileRunning(index)))
+                        .content(t!("page_overlay.change_card").to_string()),
+                    close_button,
+                ))
+                .into()
+        } else if running {
             close_button
         } else {
             Grid::new().into()

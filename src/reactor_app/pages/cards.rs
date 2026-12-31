@@ -254,6 +254,16 @@ impl Launcher {
             .font_size(26.0)
             .font_weight(FontWeight::SEMI_BOLD)
             .into();
+        let while_running_hint: View = if self.running_game_index() == Some(gi) {
+            TextBlock::new()
+                .text(t!("page_cards.cards_while_running_hint"))
+                .font_size(13.0)
+                .opacity(0.7)
+                .text_wrapping(TextWrapping::Wrap)
+                .into()
+        } else {
+            Grid::new().into()
+        };
         let content = Grid::new()
             .margin(Thickness::new(28.0, 20.0, 28.0, 16.0))
             .rows([GridLength::Auto, GridLength::Star(1.0)])
@@ -273,7 +283,7 @@ impl Launcher {
                             .spacing(4.0)
                             .margin(Thickness::new(8.0, 0.0, 0.0, 0.0))
                             .grid_column(1)
-                            .children((title,)),
+                            .children((title, while_running_hint)),
                     )),
                 Border::new().grid_row(1).content(body),
             ));
@@ -725,7 +735,21 @@ impl Launcher {
         };
         game.card = Some(name.clone());
         self.store.save_library(&self.library);
-        self.cards.active = Some(name);
+        self.cards.active = Some(name.clone());
+
+        let Some(index) = self.cards_game.filter(|index| self.running_game_index() == Some(*index)) else {
+            return;
+        };
+        let game = &self.library.games[index];
+        let family = family_of(game);
+        if !family.ui_features().cards_while_running {
+            return;
+        }
+        if let Err(error) = family.change_card_while_running(game, &name) {
+            self.dialog = Dialog::Error {
+                message: t!("page_cards.failed_to_change_card_while_running", error = error).to_string(),
+            };
+        }
     }
 
     pub(in crate::reactor_app) fn select_blank_card(&mut self) {
