@@ -27,6 +27,33 @@
         ]
     },
     {
+        "name": "Initial D4",
+        "release": "2007-02-21",
+        "game_id": "SBNK",
+        "platform": "Lindbergh",
+        "loader": "kitten",
+        "image": "logo_D4exp.png",
+        "in_store_battles": false,
+        "regions": ["EXP", "USA"],
+        "support_game": [
+          {
+              "crc": "0x0d0c64f3",
+              "version": "REV B",
+              "sb_crc": ""
+          },
+          {
+              "crc": "0x65ea22e3",
+              "version": "REV C",
+              "sb_crc": ""
+          },
+          {
+              "crc": "0x62cc73a9",
+              "version": "REV D",
+              "sb_crc": ""
+          }
+        ]
+    },
+    {
         "name": "InitialD Arcade Stage 4 kai JPN",
         "release": "2008-03-24",
         "game_id": "SBML",

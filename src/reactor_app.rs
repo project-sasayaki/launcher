@@ -907,7 +907,7 @@ impl Launcher {
             Message::LangSelected(None) => {}
             Message::GameRegionSelected(index, sel) => {
                 if let Some(g) = self.library.games.get_mut(index) {
-                    g.region = sel.and_then(|i| pages::games::GAME_REGIONS.get(i))
+                    g.region = sel.and_then(|i| crate::db::regions_of(g).get(i))
                         .map(|v| v.to_string());
                     self.store.save_library(&self.library);
                 }

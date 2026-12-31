@@ -116,7 +116,7 @@ impl GameFamily for Wmmt3 {
         CardKind::Wmmt3
     }
 
-    fn has_serverbox(&self) -> bool {
+    fn has_serverbox(&self, _record: &GameRecord) -> bool {
         false
     }
 

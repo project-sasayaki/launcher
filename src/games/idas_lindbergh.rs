@@ -35,20 +35,20 @@ impl GameFamily for IdasLindbergh {
     }
 
     fn card_kind(&self, record: &GameRecord) -> CardKind {
-        if record.game_id.as_deref() == Some("SBML") {
-            CardKind::Id4
-        } else {
-            CardKind::Id5
+        match record.game_id.as_deref() {
+            Some("SBML" | "SBNK") => CardKind::Id4,
+            _ => CardKind::Id5,
         }
     }
 
-    fn has_serverbox(&self) -> bool {
-        true
+    /// Initial D4 (SBNK), the export version of D4, was sold without a ServerBox.
+    fn has_serverbox(&self, record: &GameRecord) -> bool {
+        record.game_id.as_deref() != Some("SBNK")
     }
 
     fn check(&self, input: &LaunchInput) -> Result<(), LaunchProblem> {
         check_initial_d_settings(input, input.net.ip.is_some())?;
-        idas::check(input)
+        idas::check(input, self.has_serverbox(&input.record))
     }
 
     fn prepare(&self, input: &LaunchInput) -> Result<Prepared, LaunchProblem> {
@@ -111,6 +111,15 @@ mod tests {
         assert_eq!(snap.system, input.system);
         assert_eq!(snap.graphics, input.graphics);
         assert!(kitten::render(&snap).contains("[display]"));
+    }
+
+    #[test]
+    fn initial_d4_starts_without_a_serverbox() {
+        let initial_d4 = test_input::input(Loader::Kitten, Some("SBNK"));
+        assert!(IdasLindbergh.check(&initial_d4).is_ok());
+
+        let arcade_stage_4 = test_input::input(Loader::Kitten, Some("SBML"));
+        assert!(IdasLindbergh.check(&arcade_stage_4).is_err(), "Arcade Stage 4 still needs its ServerBox");
     }
 
     #[test]

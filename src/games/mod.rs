@@ -198,8 +198,8 @@ pub trait GameFamily: Sync {
 
     fn card_kind(&self, record: &GameRecord) -> CardKind;
 
-    /// Whether these games have a ServerBox.
-    fn has_serverbox(&self) -> bool;
+    /// Whether the game of `record` has a ServerBox.
+    fn has_serverbox(&self, record: &GameRecord) -> bool;
 
     /// Checks that the settings these games need are set.
     fn check(&self, input: &LaunchInput) -> Result<(), LaunchProblem>;
@@ -240,7 +240,7 @@ pub fn launch_game(input: &LaunchInput) -> Result<RunningGame, LaunchProblem> {
 
     let prepared = family.prepare(input)?;
 
-    let static_ip = if family.has_serverbox() {
+    let static_ip = if family.has_serverbox(&input.record) {
         serverbox::add_static_ip_if_needed(input).map_err(|e| {
             LaunchProblem::failed(t!("page_launch.failed_to_add_serverbox_static", error = e))
         })?
@@ -390,6 +390,7 @@ mod tests {
     fn card_kind_preserves_known_and_unknown_game_ids() {
         let cases = [
             (Loader::Kitten, Some("SBML"), CardKind::Id4),
+            (Loader::Kitten, Some("SBNK"), CardKind::Id4),
             (Loader::Kitten, Some("SBQZ"), CardKind::Id5),
             (Loader::Kitten, None, CardKind::Id5),
             (Loader::Mice, Some("SBUU"), CardKind::Id6),
@@ -415,11 +416,17 @@ mod tests {
 
     #[test]
     fn families_by_loader_and_game() {
-        assert!(family_of(&record(Loader::Kitten, Some("SBQZ"))).has_serverbox());
-        assert!(family_of(&record(Loader::Mice, Some("SBZZ"))).has_serverbox());
-        assert!(!family_of(&record(Loader::Segatools, Some("SDGT"))).has_serverbox());
-        assert!(!family_of(&record(Loader::Segatools, Some("SDDF"))).has_serverbox());
-        assert!(!family_of(&record(Loader::Kitten, Some("W3P"))).has_serverbox());
+        let has_serverbox = |loader, id| {
+            let rec = record(loader, Some(id));
+            family_of(&rec).has_serverbox(&rec)
+        };
+        assert!(has_serverbox(Loader::Kitten, "SBML"));
+        assert!(!has_serverbox(Loader::Kitten, "SBNK"));
+        assert!(has_serverbox(Loader::Kitten, "SBQZ"));
+        assert!(has_serverbox(Loader::Mice, "SBZZ"));
+        assert!(!has_serverbox(Loader::Segatools, "SDGT"));
+        assert!(!has_serverbox(Loader::Segatools, "SDDF"));
+        assert!(!has_serverbox(Loader::Kitten, "W3P"));
     }
 
     #[test]

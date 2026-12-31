@@ -42,7 +42,8 @@ impl Launcher {
         let saved = self.store.load_game_settings(rec);
         let mut system = saved.system;
         system.keychip = self.keychip.clone();
-        system.region = rec.region.clone().or_else(|| self.store.load_system().region);
+        let chosen = rec.region.clone().or_else(|| self.store.load_system().region);
+        system.region = crate::db::region_for(rec, chosen.as_deref()).map(str::to_string);
 
         LaunchInput {
             record: rec.clone(),
@@ -128,7 +129,7 @@ impl Launcher {
         if rec.serverbox.is_none() {
             return;
         }
-        if !games::family_of(&rec).has_serverbox() {
+        if !games::family_of(&rec).has_serverbox(&rec) {
             self.dialog = Dialog::Error {
                 message: t!("common.segatools_has_no_serverbox").to_string(),
             };

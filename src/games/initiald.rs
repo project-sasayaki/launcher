@@ -313,6 +313,7 @@ mod tests {
     #[test]
     fn idas_version_mapping_and_supports() {
         assert_eq!(idas_version("SBML"), Some(4));
+        assert_eq!(idas_version("SBNK"), None, "Initial D4 has no online servers to point at");
         assert_eq!(idas_version("SBQZ"), Some(5));
         assert_eq!(idas_version("SBTS"), Some(5));
         assert_eq!(idas_version("SBWV"), Some(6));

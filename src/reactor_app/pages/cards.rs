@@ -54,6 +54,7 @@ const WMMT3_CARD_H: f64 = WMMT3_CARD_W * 1019.0 / 640.0;
 
 pub(in crate::reactor_app) const COVER_ASSETS: &[(&str, &[u8])] = &[
     ("logo_D4.png", include_bytes!("../../assets/logo_D4.png")),
+    ("logo_D4exp.png", include_bytes!("../../assets/logo_D4exp.png")),
     ("logo_D4kai.png", include_bytes!("../../assets/logo_D4kai.png")),
     ("logo_D5.png", include_bytes!("../../assets/logo_D5.png")),
     ("logo_D6.png", include_bytes!("../../assets/logo_D6.png")),
@@ -71,6 +72,7 @@ pub(in crate::reactor_app) const COVER_ASSETS: &[(&str, &[u8])] = &[
     ("logo_wm3dxplus.png", include_bytes!("../../assets/logo_wm3dxplus.png")),
 
     ("logo_D4_big.png", include_bytes!("../../assets/logo_D4_big.png")),
+    ("logo_D4exp_big.png", include_bytes!("../../assets/logo_D4exp_big.png")),
     ("logo_D4kai_big.png", include_bytes!("../../assets/logo_D4kai_big.png")),
     ("logo_D5_big.png", include_bytes!("../../assets/logo_D5_big.png")),
     ("logo_D6_big.png", include_bytes!("../../assets/logo_D6_big.png")),

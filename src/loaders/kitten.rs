@@ -36,6 +36,7 @@ pub fn log_level_num(v: &str) -> Option<u32> {
 fn region_num(v: &str) -> Option<u32> {
     match v.trim().to_ascii_uppercase().as_str() {
         "JPN" => Some(0),
+        "USA" => Some(1),
         "EXP" | "CHN" => Some(2),
         _ => None,
     }
@@ -638,6 +639,15 @@ mod tests {
         dep.system.region = Some("EXP".into());
         let text = render(&dep);
         assert!(text.contains("region = 2"));
+    }
+
+    #[test]
+    fn render_region_usa_equal_one() {
+        let mut dep = snapshot();
+        dep.system.region = Some("USA".into());
+        let text = render(&dep);
+        assert!(text.contains("region = 1"));
+        assert!(!text.contains("dipsw"));
     }
 
     #[test]

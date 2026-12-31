@@ -37,7 +37,7 @@ impl GameFamily for Idz {
         }
     }
 
-    fn has_serverbox(&self) -> bool {
+    fn has_serverbox(&self, _record: &GameRecord) -> bool {
         false
     }
 

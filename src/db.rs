@@ -41,7 +41,15 @@ struct Product {
     in_store_battles: bool,
     /// The date the game came out in Japan (`YYYY-MM-DD`), which its export versions share.
     release: Option<String>,
+    /// The regions the game's cabinets were sold for, when the database lists them.
+    regions: Option<Vec<&'static str>>,
 }
+
+/// The regions offered for a game the database lists none for.
+pub const DEFAULT_REGIONS: &[&str] = &["JPN", "EXP", "CHN"];
+
+/// Every region a product can list.
+const KNOWN_REGIONS: &[&str] = &["JPN", "EXP", "USA", "CHN"];
 
 struct Build {
 
@@ -84,6 +92,8 @@ struct RawProduct {
     in_store_battles: bool,
     #[serde(default)]
     release: Option<String>,
+    #[serde(default)]
+    regions: Option<Vec<String>>,
 }
 
 /// Products can be played in rooms unless the database says otherwise.
@@ -117,6 +127,14 @@ impl RawDb {
                 Some(l) => l,
                 None => panic!("games_db.json: product \"{name}\" has an invalid loader \"{loader_str}\""),
             };
+            let regions = p.regions.as_ref().map(|list| {
+                list.iter()
+                    .map(|r| match KNOWN_REGIONS.iter().find(|k| **k == r.as_str()) {
+                        Some(known) => *known,
+                        None => panic!("games_db.json: product \"{name}\" has an invalid region \"{r}\""),
+                    })
+                    .collect::<Vec<_>>()
+            });
             let builds = p
                 .support_game
                 .iter()
@@ -139,6 +157,7 @@ impl RawDb {
                 builds,
                 in_store_battles: p.in_store_battles,
                 release: p.release.clone().filter(|v| !v.is_empty()),
+                regions,
             }
         };
 
@@ -236,11 +255,33 @@ pub fn lookup_by_game_id(game_id: &str, version: &str) -> Option<DbMatch> {
 /// The product is the one matched by the CRC the game was added with or, for a game added
 /// from its ICF (which has none), by its game id and version.
 pub fn release_order(game: &GameRecord) -> Option<(&'static str, usize)> {
-    let place = match lookup_record(game) {
-        Some(matched) => matched.place,
-        None => lookup_by_game_id(game.game_id.as_deref()?, game.version.as_deref()?)?.place,
-    };
+    let place = product_place(game)?;
     Some((db().games[place].release.as_deref()?, place))
+}
+
+/// The product of a library game: by the CRC it was added with or, for a game added from
+/// its ICF, by its game id and version.
+fn product_place(game: &GameRecord) -> Option<usize> {
+    match lookup_record(game) {
+        Some(matched) => Some(matched.place),
+        None => Some(lookup_by_game_id(game.game_id.as_deref()?, game.version.as_deref()?)?.place),
+    }
+}
+
+/// The regions a library game can be set to: those its product lists, or
+/// [`DEFAULT_REGIONS`].
+pub fn regions_of(game: &GameRecord) -> &'static [&'static str] {
+    product_place(game)
+        .and_then(|place| db().games[place].regions.as_deref())
+        .unwrap_or(DEFAULT_REGIONS)
+}
+
+/// The region a game runs with when `chosen` is picked for it: `chosen` when the game can
+/// be set to it, otherwise the first of its regions. `None` while nothing is chosen.
+pub fn region_for(game: &GameRecord, chosen: Option<&str>) -> Option<&'static str> {
+    let chosen = chosen.map(str::trim).filter(|r| !r.is_empty())?;
+    let regions = regions_of(game);
+    regions.iter().find(|r| r.eq_ignore_ascii_case(chosen)).or(regions.first()).copied()
 }
 
 fn parse_version(s: &str) -> Option<(u32, u32, u32)> {
@@ -354,6 +395,41 @@ mod tests {
         let rev_g = lookup(0x6CB1_9701, Loader::Kitten).expect("D4 REV G should match");
         assert_eq!(rev_d.sb_crc, Some(0x678F_4320));
         assert_eq!(rev_g.sb_crc, Some(0x6049_6EEA));
+    }
+
+    #[test]
+    fn lookup_kitten_initial_d4_export_has_no_serverbox() {
+        for (crc, version) in [(0x0D0C_64F3, "REV B"), (0x65EA_22E3, "REV C"), (0x62CC_73A9, "REV D")] {
+            let m = lookup(crc, Loader::Kitten).expect("Initial D4 should match");
+            assert_eq!(m.name, "Initial D4");
+            assert_eq!(m.version, version);
+            assert_eq!(m.game_id.as_deref(), Some("SBNK"));
+            assert_eq!(m.sb_crc, None);
+            assert_eq!(m.image.as_deref(), Some("logo_D4exp.png"));
+        }
+        assert!(!room_games().iter().any(|g| g.game_id.as_deref() == Some("SBNK")));
+    }
+
+    #[test]
+    fn initial_d4_is_set_to_exp_or_usa_only() {
+        let initial_d4 = GameRecord {
+            crc: Some("0x62cc73a9".into()),
+            ..crate::games::test_input::record(Loader::Kitten, Some("SBNK"))
+        };
+        assert_eq!(regions_of(&initial_d4), &["EXP", "USA"]);
+        assert_eq!(region_for(&initial_d4, Some("USA")), Some("USA"));
+        assert_eq!(region_for(&initial_d4, Some("JPN")), Some("EXP"), "a region the cabinet was not sold for falls back to the first");
+        assert_eq!(region_for(&initial_d4, None), None);
+
+        let arcade_stage_4 = GameRecord {
+            crc: Some("0x361d1cbe".into()),
+            ..crate::games::test_input::record(Loader::Kitten, Some("SBML"))
+        };
+        assert_eq!(regions_of(&arcade_stage_4), DEFAULT_REGIONS);
+        assert_eq!(region_for(&arcade_stage_4, Some("CHN")), Some("CHN"));
+
+        let unknown = GameRecord { crc: None, version: None, ..crate::games::test_input::record(Loader::Kitten, None) };
+        assert_eq!(regions_of(&unknown), DEFAULT_REGIONS);
     }
 
     #[test]

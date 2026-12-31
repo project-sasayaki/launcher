@@ -20,8 +20,6 @@ use crate::reactor_app::widgets::{builtin_cover_name, make_id, now_secs, platfor
 pub(in crate::reactor_app) const ROW_COVER_W: f64 = 104.0;
 pub(in crate::reactor_app) const ROW_COVER_H: f64 = 68.0;
 
-pub(in crate::reactor_app) const GAME_REGIONS: &[&str] = &["JPN", "EXP", "CHN"];
-
 fn cover_file_exists(path: &str) -> bool {
     static CACHE: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
@@ -376,10 +374,10 @@ impl Launcher {
             }
 
             if features.region {
-                let region_items: Vec<String> = GAME_REGIONS.iter().map(|v| v.to_string()).collect();
-                let region_idx = GAME_REGIONS
-                    .iter()
-                    .position(|v| Some(*v) == game.region.as_deref());
+                let regions = crate::db::regions_of(game);
+                let region_items: Vec<String> = regions.iter().map(|v| v.to_string()).collect();
+                let region = crate::db::region_for(game, game.region.as_deref());
+                let region_idx = regions.iter().position(|v| Some(*v) == region);
                 rows.push(KeyedView::new("drop-sep-region", separator()));
                 rows.push(KeyedView::new(
                     "drop-region",

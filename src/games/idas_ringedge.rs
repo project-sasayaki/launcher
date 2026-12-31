@@ -42,13 +42,13 @@ impl GameFamily for IdasRingEdge {
         }
     }
 
-    fn has_serverbox(&self) -> bool {
+    fn has_serverbox(&self, _record: &GameRecord) -> bool {
         true
     }
 
     fn check(&self, input: &LaunchInput) -> Result<(), LaunchProblem> {
         check_initial_d_settings(input, input.net.ip.is_some())?;
-        idas::check(input)
+        idas::check(input, self.has_serverbox(&input.record))
     }
 
     fn prepare(&self, input: &LaunchInput) -> Result<Prepared, LaunchProblem> {

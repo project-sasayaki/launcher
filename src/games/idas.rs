@@ -12,9 +12,9 @@ use super::{Fix, LaunchInput, LaunchProblem, Prepared, Started, game_dir_of, is_
 /// How long the card reader gets to start before the game does.
 const READER_BOOT_WAIT: Duration = Duration::from_secs(1);
 
-/// The checks of these games: an H-pattern shifter needs XInput, and a card and a
-/// ServerBox must be set.
-pub fn check(input: &LaunchInput) -> Result<(), LaunchProblem> {
+/// The checks of these games: an H-pattern shifter needs XInput, a card must be set, and
+/// a ServerBox too when the game has one (`has_serverbox`).
+pub fn check(input: &LaunchInput, has_serverbox: bool) -> Result<(), LaunchProblem> {
     let dinput = input.input.kind.as_deref() == Some("dinput");
     if dinput && input.input.shifter_type.as_deref() == Some("h") {
         return Err(LaunchProblem::needs(t!("page_launch.this_game_does_not_support"), Fix::Input));
@@ -22,7 +22,7 @@ pub fn check(input: &LaunchInput) -> Result<(), LaunchProblem> {
     if is_blank(&input.card) {
         return Err(LaunchProblem::needs(t!("page_launch.no_card_selected"), Fix::Cards));
     }
-    if is_blank(&input.record.serverbox) {
+    if has_serverbox && is_blank(&input.record.serverbox) {
         return Err(LaunchProblem::needs(t!("page_launch.serverbox_is_not_configured"), Fix::GameRow));
     }
     Ok(())
